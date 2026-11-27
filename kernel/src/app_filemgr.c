@@ -293,11 +293,6 @@ static void fm_navigate_up(void) {
     }
 }
 
-        default:
-            break;
-    }
-}
-
 static void fm_navigate_to(file_loc_t new_loc) {
     if (g_fm_state.history_idx < MAX_HISTORY - 1) {
         g_fm_state.history_idx++;
