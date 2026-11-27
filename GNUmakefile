@@ -229,7 +229,7 @@ endif
 	mcopy -i $(IMAGE_NAME).hdd@@1M logo1.bmp ::/logo1.bmp
 	mcopy -i $(IMAGE_NAME).hdd@@1M logo2.bmp ::/logo2.bmp
 	mcopy -i $(IMAGE_NAME).hdd@@1M wallpaper.bmp ::/wall.bmp
-	mcopy -i $(IMAGE_NAME).hdd@@1M avatar.bmp ::/avatar.bmp
+	mcopy -i $(IMAGE_NAME).hdd@@1M avatar.bmp ::/avatar.bmp 2>/dev/null || mcopy -i $(IMAGE_NAME).hdd@@1M avater.bmp ::/avatar.bmp 2>/dev/null || true
 	mcopy -i $(IMAGE_NAME).hdd@@1M apps/test_app/test_app.elf ::/test_app.elf
 ifeq ($(ARCH),x86_64)
 	mcopy -i $(IMAGE_NAME).hdd@@1M limine-binary/limine-bios.sys ::/boot/limine
