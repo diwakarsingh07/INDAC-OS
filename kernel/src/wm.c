@@ -789,8 +789,8 @@ void wm_compose(void) {
         const gpu_device_info_t* g_info = gpu_get_info();
         if (g_info && g_info->name[0]) {
             char g_line[64];
-            app_strcpy(g_line, "GPU: ");
-            app_strcat(g_line, g_info->name);
+            strcpy(g_line, "GPU: ");
+            strcat(g_line, g_info->name);
             gui_draw_text16(g_line, drawer_x + 18, drawer_y + 312, 0x0000E5FF);
         } else {
             gui_draw_text16("GPU: Limine Linear Framebuffer (GOP)", drawer_x + 18, drawer_y + 312, 0x00FFA726);
