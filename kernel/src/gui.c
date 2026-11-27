@@ -159,6 +159,23 @@ void gui_draw_rect(int x, int y, int w, int h, uint32_t color) {
     }
 }
 
+// Integer square root for subpixel coverage anti-aliasing (ToaruOS / SerenityOS style)
+static uint32_t gui_isqrt(uint32_t val) {
+    uint32_t temp, g = 0;
+    uint32_t b = 0x40000000;
+    while (b > 0) {
+        temp = g + b;
+        if (val >= temp) {
+            val -= temp;
+            g = (g >> 1) + b;
+        } else {
+            g >>= 1;
+        }
+        b >>= 2;
+    }
+    return g;
+}
+
 // Distance squared from point (x, y) to center (cx, cy)
 static inline int dist_sq(int x, int cx, int y, int cy) {
     return (x - cx) * (x - cx) + (y - cy) * (y - cy);
@@ -168,7 +185,9 @@ void gui_draw_rounded_rect(int x, int y, int w, int h, int r, uint32_t color, ui
     if (!backbuffer || w <= 0 || h <= 0) return;
     if (r > w / 2) r = w / 2;
     if (r > h / 2) r = h / 2;
-    int r_sq = r * r;
+    uint32_t r_fp = (uint32_t)r << 8;
+    int r_inner_sq = (r > 1) ? (r - 1) * (r - 1) : 0;
+    int r_outer_sq = (r + 1) * (r + 1);
 
     for (int i = 0; i < h; i++) {
         int py = y + i;
@@ -191,15 +210,31 @@ void gui_draw_rounded_rect(int x, int y, int w, int h, int r, uint32_t color, ui
 
             int in_corner = 0;
             int cx = 0, cy = 0;
-            if (j < r && i < r) { in_corner = 1; cx = x + r; cy = y + r; } // Top-left
-            else if (j >= w - r && i < r) { in_corner = 1; cx = x + w - 1 - r; cy = y + r; } // Top-right
-            else if (j < r && i >= h - r) { in_corner = 1; cx = x + r; cy = y + h - 1 - r; } // Bottom-left
-            else if (j >= w - r && i >= h - r) { in_corner = 1; cx = x + w - 1 - r; cy = y + h - 1 - r; } // Bottom-right
+            if (j < r && i < r) { in_corner = 1; cx = x + r; cy = y + r; }
+            else if (j >= w - r && i < r) { in_corner = 1; cx = x + w - 1 - r; cy = y + r; }
+            else if (j < r && i >= h - r) { in_corner = 1; cx = x + r; cy = y + h - 1 - r; }
+            else if (j >= w - r && i >= h - r) { in_corner = 1; cx = x + w - 1 - r; cy = y + h - 1 - r; }
             
             if (in_corner) {
-                if (dist_sq(px, cx, py, cy) > r_sq) continue;
+                int d2 = dist_sq(px, cx, py, cy);
+                if (d2 > r_outer_sq) continue;
+                if (d2 <= r_inner_sq) {
+                    gui_draw_pixel_alpha(px, py, color, alpha);
+                } else {
+                    uint32_t dist_fp = gui_isqrt((uint32_t)d2 << 16);
+                    if (dist_fp < r_fp + 256) {
+                        uint8_t edge_a = alpha;
+                        if (dist_fp > r_fp) {
+                            uint32_t diff = dist_fp - r_fp;
+                            uint32_t cov = (diff < 256) ? (256 - diff) : 0;
+                            edge_a = (uint8_t)((alpha * cov) >> 8);
+                        }
+                        if (edge_a > 0) gui_draw_pixel_alpha(px, py, color, edge_a);
+                    }
+                }
+            } else {
+                gui_draw_pixel_alpha(px, py, color, alpha);
             }
-            gui_draw_pixel_alpha(px, py, color, alpha);
         }
     }
 }
@@ -240,7 +275,9 @@ void gui_draw_gradient_rounded_rect(int x, int y, int w, int h, int r, uint32_t 
     uint32_t g2 = (color_bottom >> 8) & 0xFF;
     uint32_t b2 = color_bottom & 0xFF;
     
-    int r_sq = r * r;
+    uint32_t r_fp = (uint32_t)r << 8;
+    int r_inner_sq = (r > 1) ? (r - 1) * (r - 1) : 0;
+    int r_outer_sq = (r + 1) * (r + 1);
     
     for (int i = 0; i < h; i++) {
         int py = y + i;
@@ -274,9 +311,25 @@ void gui_draw_gradient_rounded_rect(int x, int y, int w, int h, int r, uint32_t 
             else if (j >= w - r && i >= h - r) { in_corner = 1; cx = x + w - 1 - r; cy = y + h - 1 - r; }
             
             if (in_corner) {
-                if (dist_sq(px, cx, py, cy) > r_sq) continue;
+                int d2 = dist_sq(px, cx, py, cy);
+                if (d2 > r_outer_sq) continue;
+                if (d2 <= r_inner_sq) {
+                    gui_draw_pixel_alpha(px, py, current_color, alpha);
+                } else {
+                    uint32_t dist_fp = gui_isqrt((uint32_t)d2 << 16);
+                    if (dist_fp < r_fp + 256) {
+                        uint8_t edge_a = alpha;
+                        if (dist_fp > r_fp) {
+                            uint32_t diff = dist_fp - r_fp;
+                            uint32_t cov = (diff < 256) ? (256 - diff) : 0;
+                            edge_a = (uint8_t)((alpha * cov) >> 8);
+                        }
+                        if (edge_a > 0) gui_draw_pixel_alpha(px, py, current_color, edge_a);
+                    }
+                }
+            } else {
+                gui_draw_pixel_alpha(px, py, current_color, alpha);
             }
-            gui_draw_pixel_alpha(px, py, current_color, alpha);
         }
     }
 }
@@ -373,10 +426,27 @@ void gui_draw_line(int x1, int y1, int x2, int y2, uint32_t color) {
 }
 
 void gui_draw_circle(int x0, int y0, int r, uint32_t color) {
-    for (int y = -r; y <= r; y++) {
-        for (int x = -r; x <= r; x++) {
-            if (x * x + y * y <= r * r) {
+    if (r <= 0) return;
+    uint32_t r_fp = (uint32_t)r << 8;
+    int r_inner_sq = (r > 1) ? (r - 1) * (r - 1) : 0;
+    int r_outer_sq = (r + 1) * (r + 1);
+
+    for (int y = -r - 1; y <= r + 1; y++) {
+        int dy2 = y * y;
+        for (int x = -r - 1; x <= r + 1; x++) {
+            int d2 = x * x + dy2;
+            if (d2 <= r_inner_sq) {
                 gui_draw_pixel(x0 + x, y0 + y, color);
+            } else if (d2 <= r_outer_sq) {
+                uint32_t dist_fp = gui_isqrt((uint32_t)d2 << 16);
+                if (dist_fp < r_fp + 256) {
+                    uint8_t alpha = 255;
+                    if (dist_fp > r_fp) {
+                        uint32_t diff = dist_fp - r_fp;
+                        alpha = (diff < 256) ? (uint8_t)(255 - diff) : 0;
+                    }
+                    if (alpha > 0) gui_draw_pixel_alpha(x0 + x, y0 + y, color, alpha);
+                }
             }
         }
     }
@@ -608,18 +678,55 @@ void gui_draw_icon_alpha(const uint32_t* icon, int x, int y, int w, int h) {
 
 void gui_draw_icon_scaled(const uint32_t* icon, int src_w, int src_h, int x, int y, int dest_w, int dest_h) {
     if (!icon || src_w <= 0 || src_h <= 0 || dest_w <= 0 || dest_h <= 0) return;
+
+    // 8-bit fixed-point bilinear ARGB interpolation (ToaruOS / SerenityOS LibGfx quality)
+    uint32_t x_ratio = ((uint32_t)(src_w - 1) << 8) / (uint32_t)(dest_w > 1 ? dest_w - 1 : 1);
+    uint32_t y_ratio = ((uint32_t)(src_h - 1) << 8) / (uint32_t)(dest_h > 1 ? dest_h - 1 : 1);
+
     for (int j = 0; j < dest_h; j++) {
         int py = y + j;
         if (py < 0 || py >= fb_height) continue;
-        int src_y = (j * src_h) / dest_h;
+
+        uint32_t gy = (uint32_t)j * y_ratio;
+        int sy0 = (int)(gy >> 8);
+        int sy1 = (sy0 + 1 < src_h) ? sy0 + 1 : sy0;
+        uint32_t fy = gy & 0xFF;
+        uint32_t inv_fy = 256 - fy;
+
+        const uint32_t* row0 = icon + sy0 * src_w;
+        const uint32_t* row1 = icon + sy1 * src_w;
+
         for (int i = 0; i < dest_w; i++) {
             int px = x + i;
             if (px < 0 || px >= fb_width) continue;
-            int src_x = (i * src_w) / dest_w;
-            uint32_t p = icon[src_y * src_w + src_x];
-            uint8_t a = (p >> 24) & 0xFF;
+
+            uint32_t gx = (uint32_t)i * x_ratio;
+            int sx0 = (int)(gx >> 8);
+            int sx1 = (sx0 + 1 < src_w) ? sx0 + 1 : sx0;
+            uint32_t fx = gx & 0xFF;
+            uint32_t inv_fx = 256 - fx;
+
+            uint32_t p00 = row0[sx0];
+            uint32_t p10 = row0[sx1];
+            uint32_t p01 = row1[sx0];
+            uint32_t p11 = row1[sx1];
+
+            uint32_t w00 = inv_fx * inv_fy;
+            uint32_t w10 = fx * inv_fy;
+            uint32_t w01 = inv_fx * fy;
+            uint32_t w11 = fx * fy;
+
+            uint32_t a = (((p00 >> 24) & 0xFF) * w00 + ((p10 >> 24) & 0xFF) * w10 +
+                          ((p01 >> 24) & 0xFF) * w01 + ((p11 >> 24) & 0xFF) * w11) >> 16;
+
             if (a > 0) {
-                gui_draw_pixel_alpha(px, py, p & 0xFFFFFF, a);
+                uint32_t r = (((p00 >> 16) & 0xFF) * w00 + ((p10 >> 16) & 0xFF) * w10 +
+                              ((p01 >> 16) & 0xFF) * w01 + ((p11 >> 16) & 0xFF) * w11) >> 16;
+                uint32_t g = (((p00 >> 8) & 0xFF) * w00 + ((p10 >> 8) & 0xFF) * w10 +
+                              ((p01 >> 8) & 0xFF) * w01 + ((p11 >> 8) & 0xFF) * w11) >> 16;
+                uint32_t b = ((p00 & 0xFF) * w00 + (p10 & 0xFF) * w10 +
+                              (p01 & 0xFF) * w01 + (p11 & 0xFF) * w11) >> 16;
+                gui_draw_pixel_alpha(px, py, (r << 16) | (g << 8) | b, (uint8_t)a);
             }
         }
     }
