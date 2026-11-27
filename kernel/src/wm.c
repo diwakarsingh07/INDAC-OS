@@ -189,7 +189,7 @@ static void wm_open_or_focus(const char* title, int type, int w, int h) {
         if (new_win) { new_win->x = 560; new_win->y = 60; app_calc_init(new_win); }
     } else if (type == 4) {
         window_t* new_win = app_filemgr_open();
-        if (new_win) { new_win->x = center_x - 390; new_win->y = 50; }
+        if (new_win) { new_win->x = center_x - 330; new_win->y = 50; }
     } else if (type == 5) {
         window_t* new_win = app_viewer_open_image("wall.bmp");
         if (new_win) { new_win->x = center_x - 290; new_win->y = 70; }
@@ -503,31 +503,25 @@ void wm_compose(void) {
             int cur_x = curr->x + ((curr->width - cur_w) / 2);
             int cur_y = curr->y + ((curr->height - cur_h) / 2) + curr->anim_y_offset;
 
-            // ── Multi-Layer Soft Drop Shadow underneath active/focused window ──
+            // ── Soft Drop Shadow underneath active/focused window only (Fast single-rect shadow) ──
             if (curr->is_active) {
-                gui_draw_rounded_rect(cur_x - 8, cur_y - TITLEBAR_H - 4,
-                                     cur_w + 16, cur_h + TITLEBAR_H + 16,
-                                     WIN_CORNER_R + 6, 0x00000000, 30);
                 gui_draw_rounded_rect(cur_x - 4, cur_y - TITLEBAR_H - 2,
                                      cur_w + 8, cur_h + TITLEBAR_H + 10,
-                                     WIN_CORNER_R + 4, 0x00000000, 50);
+                                     WIN_CORNER_R + 4, 0x00000000, 45);
             }
 
             // ── Acrylic Glass Title Bar (Direct fast alpha blend, zero-lag!) ──
             if (curr->is_active) {
-                gui_draw_gradient_rounded_rect(cur_x, cur_y - TITLEBAR_H, cur_w, TITLEBAR_H,
-                                              WIN_CORNER_R, 0x00242D3E, 0x00171D28, 245);
-                // 1px inner top highlight reflection
-                gui_draw_line(cur_x + WIN_CORNER_R, cur_y - TITLEBAR_H,
-                              cur_x + cur_w - WIN_CORNER_R, cur_y - TITLEBAR_H, 0x00475569);
+                gui_draw_aa_rounded_rect(cur_x, cur_y - TITLEBAR_H, cur_w, TITLEBAR_H,
+                                         WIN_CORNER_R, 0x00262B3D, 245);
             } else {
-                gui_draw_gradient_rounded_rect(cur_x, cur_y - TITLEBAR_H, cur_w, TITLEBAR_H,
-                                              WIN_CORNER_R, 0x00171B26, 0x0010131C, 230);
+                gui_draw_aa_rounded_rect(cur_x, cur_y - TITLEBAR_H, cur_w, TITLEBAR_H,
+                                         WIN_CORNER_R, 0x00151824, 230);
             }
             
             // Connect titlebar flush to window body (fill the rounded gap)
             gui_draw_rect(cur_x, cur_y - WIN_CORNER_R, cur_w, WIN_CORNER_R,
-                          curr->is_active ? 0x00171D28 : 0x0010131C);
+                          curr->is_active ? 0x001C1C28 : 0x0014141E);
 
             // ── macOS Traffic Light Buttons (14px diameter modern circles) ──
             int btn_cy = cur_y - TITLEBAR_H / 2;
@@ -554,18 +548,19 @@ void wm_compose(void) {
             int title_tw = gui_text16_width(curr->title);
             int title_x = cur_x + (cur_w / 2) - (title_tw / 2);
             int title_y = cur_y - TITLEBAR_H / 2 - 8;
-            gui_draw_text16(curr->title, title_x + 1, title_y + 1, 0x00000000);
+            // Subtle text shadow
+            gui_draw_text16(curr->title, title_x + 1, title_y + 1,
+                            curr->is_active ? 0x00000000 : 0x00000000);
             gui_draw_text16(curr->title, title_x, title_y,
-                            curr->is_active ? 0x00FFFFFF : 0x008892A0);
+                            curr->is_active ? 0x00FFFFFF : 0x00999AAA);
 
             // ── Window Content Area ──
-            gui_draw_rect(cur_x, cur_y, cur_w, cur_h, 0x000D0F16);
+            gui_draw_rect(cur_x, cur_y, cur_w, cur_h, 0x000F0F15);
             
             // ── Subtle 1px Outer Window Border ──
-            uint32_t bdr_col = curr->is_active ? 0x00334155 : 0x001E293B;
             gui_draw_aa_rounded_rect(cur_x - 1, cur_y - TITLEBAR_H - 1,
                                      cur_w + 2, cur_h + TITLEBAR_H + 2,
-                                     WIN_CORNER_R, bdr_col, 0x80);
+                                     WIN_CORNER_R, 0x00FFFFFF, 0x40);
             
             // Call App Draw
             if (curr->draw) {
@@ -587,42 +582,13 @@ void wm_compose(void) {
     // ============================================================
     // 3. macOS-style Frosted Glass Top Menu Bar
     // ============================================================
-    gui_draw_rect(0, 0, w, 30, 0x0011141E);
-    gui_draw_line(0, 29, w, 29, 0x00263045); // 1px bottom separator
+    gui_draw_rect(0, 0, w, 32, 0x0010131E);
+    gui_draw_line(0, 31, w, 31, 0x002B334C); // 1px bottom separator
     
     // Left: IndacOS logo text in white bold
-    gui_draw_text16("IndacOS", 14, 7, 0x00FFFFFF);
+    gui_draw_text16("IndacOS", 14, 8, 0x00FFFFFF);
     
-    // Active Window Name & Standard Menus (macOS style)
-    window_t* active_win = NULL;
-    window_t* cw = window_head;
-    while (cw) {
-        if (!cw->is_closed && cw->is_active) { active_win = cw; break; }
-        cw = cw->next;
-    }
-    
-    int menu_x = 96;
-    if (active_win && active_win->title[0]) {
-        gui_draw_text16(active_win->title, menu_x, 7, 0x0000E5FF);
-        menu_x += gui_text16_width(active_win->title) + 16;
-        gui_draw_text16("File", menu_x, 7, 0x008E9EAF);
-        menu_x += 44;
-        gui_draw_text16("Edit", menu_x, 7, 0x008E9EAF);
-        menu_x += 44;
-        gui_draw_text16("View", menu_x, 7, 0x008E9EAF);
-        menu_x += 48;
-        gui_draw_text16("Help", menu_x, 7, 0x008E9EAF);
-    } else {
-        gui_draw_text16("Desktop", menu_x, 7, 0x0000E5FF);
-        menu_x += 70;
-        gui_draw_text16("File", menu_x, 7, 0x008E9EAF);
-        menu_x += 44;
-        gui_draw_text16("Edit", menu_x, 7, 0x008E9EAF);
-        menu_x += 44;
-        gui_draw_text16("View", menu_x, 7, 0x008E9EAF);
-    }
-    
-    // Right: Status Tray (Clock, Battery, WiFi)
+    // Right: Clock (HH:MM) rendered with gui_draw_text16
     static datetime_t dt;
     static int top_clock_ticks = 0;
     if (top_clock_ticks++ % 30 == 0) {
@@ -638,17 +604,13 @@ void wm_compose(void) {
     clock_str[5] = '\0';
     
     int clock_tw = gui_text16_width(clock_str);
-    gui_draw_text16(clock_str, w - clock_tw - 16, 7, 0x00FFFFFF);
+    gui_draw_text16(clock_str, w - clock_tw - 16, 8, 0x00FFFFFF);
 
-    // Battery Capsule Indicator
-    int bat_x = w - clock_tw - 84;
-    gui_draw_gradient_rounded_rect(bat_x, 6, 56, 18, 4, 0x001B2433, 0x00121824, 200);
-    gui_draw_text16("100%", bat_x + 8, 7, 0x0000E676);
+    // Battery indicator
+    gui_draw_text16("100%", w - clock_tw - 70, 8, 0x0000E676);
     
-    // WiFi Pill
-    int wifi_x = bat_x - 64;
-    gui_draw_gradient_rounded_rect(wifi_x, 6, 54, 18, 4, 0x001B2433, 0x00121824, 200);
-    gui_draw_text16("WiFi", wifi_x + 10, 7, 0x0000E5FF);
+    // WiFi indicator dot
+    gui_draw_aa_rounded_rect(w - clock_tw - 84, 12, 8, 8, 4, 0x0029B6F6, 255);
 
     // ============================================================
     // 4. Modern macOS-Style Floating Frosted Glass Dock
