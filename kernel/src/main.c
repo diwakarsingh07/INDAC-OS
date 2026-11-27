@@ -287,82 +287,31 @@ void kmain(void) {
     terminal_print("[MAIN] Initializing Virtual File System (VFS)...\n");
     vfs_init(module_request.response);
     
-    // Initialize GUI (Always do this, since we now use Limine Modules for assets)
+        // Initialize GUI Framebuffer
         gui_init(framebuffer->address, framebuffer->width, framebuffer->height, framebuffer->pitch);
         
-        // Hide bootloader logs by clearing the screen to black
-        gui_clear_screen(0x00000000);
+        // Crisp Modern Boot Splash Screen
+        gui_clear_screen(0x000A0D14);
         
-        // Render First Logo (via Limine Modules)
-        uint32_t size1 = 0;
-        void* file1 = get_limine_module("logo1.bmp", &size1);
-        if (file1) {
-            bmp_draw(file1, framebuffer->width / 2, framebuffer->height / 2);
-            gui_swap_buffers();
-        }
-        
-        // Create a flowing RGB animated wave!
-        int bar_width = 300; // Horizontal width (approx 2-3 cm)
-        int bar_height = 6;  // Thickness of the wave
-        int bar_x = (framebuffer->width - bar_width) / 2;
-        int bar_y = framebuffer->height - 150;
-
-        // Pre-computed smooth sine wave heights (since we don't have math.h)
-        int wave_pattern[32] = {
-            0, 1, 2, 3, 4, 5, 6, 6, 6, 5, 4, 3, 2, 1, 0, -1,
-            -2, -3, -4, -5, -6, -7, -7, -7, -6, -5, -4, -3, -2, -1, 0, 0
-        };
-
-        // Run the animation for 150 frames
-        for (int frame = 0; frame < 150; frame++) {
-            for (int x = 0; x < bar_width; x++) {
-                
-                // 1. Determine the color (Flowing Indian Flag: Saffron -> White -> Green)
-                int color_phase = (x - (frame * 5)) % 300;
-                if (color_phase < 0) color_phase += 300;
-                
-                uint32_t color;
-                if (color_phase < 100) {
-                    color = 0x00FF9933; // Saffron (Orange)
-                } else if (color_phase < 200) {
-                    color = 0x00FFFFFF; // White
-                } else {
-                    color = 0x00138808; // Green
-                }
-
-                // 2. Determine the physical wave height (Undulating motion)
-                int wave_idx = ((x + (frame * 2)) % 32);
-                if (wave_idx < 0) wave_idx += 32;
-                int y_offset = wave_pattern[wave_idx];
-
-                // 3. Draw the vertical strip (drawing the wave, and erasing the trails with black)
-                for (int y = -10; y < 15; y++) {
-                    if (y >= y_offset && y < y_offset + bar_height) {
-                        gui_draw_pixel(bar_x + x, bar_y + y, color); // Draw wave
-                    } else {
-                        gui_draw_pixel(bar_x + x, bar_y + y, 0x00000000); // Erase trail
-                    }
-                }
-            }
-            gui_swap_buffers();
-            // Micro-delay between frames so the animation is smooth and visible
-            for (volatile uint64_t i = 0; i < 20000000ULL; i++) {}
-        }
-        
-        // Clear screen to black again
-        gui_clear_screen(0x00000000);
-        
-        // Render Second Logo (via Limine Modules)
         uint32_t size2 = 0;
         void* file2 = get_limine_module("logo2.bmp", &size2);
         if (file2) {
-            bmp_draw(file2, framebuffer->width / 2, framebuffer->height / 2);
-            gui_swap_buffers();
+            bmp_draw(file2, framebuffer->width / 2, (framebuffer->height / 2) - 30);
         }
         
-        // Delay for the second logo
-        for (volatile uint64_t i = 0; i < 3000000000ULL; i++) {}
-        // --- START LOCK SCREEN ---
+        // Sleek Windows 11 style boot loader progress bar
+        int pb_w = 220;
+        int pb_h = 4;
+        int pb_x = (framebuffer->width - pb_w) / 2;
+        int pb_y = (framebuffer->height / 2) + 60;
+        gui_draw_rounded_rect(pb_x, pb_y, pb_w, pb_h, 2, 0x001B2232, 255);
+        for (int p = 0; p <= pb_w; p += 10) {
+            gui_draw_rounded_rect(pb_x, pb_y, p, pb_h, 2, 0x0000E5FF, 255);
+            gui_swap_buffers();
+            for (volatile uint64_t d = 0; d < 3000000ULL; d++) {}
+        }
+        
+        // Seamlessly transition to Modern Lockscreen
         lockscreen_init();
         gui_swap_buffers();
 
@@ -415,20 +364,15 @@ void kmain(void) {
                     desktop_started = 1;
                     wm_init();
                     
-                    // Launch Interactive Terminal App Window
-                    window_t* term = wm_create_window(520, 320, "Quantum Terminal");
-                    if (term) {
-                        term->x = 60;
-                        term->y = 50;
-                        app_term_init(term);
-                    }
-
-                    // Launch Interactive Calculator App Window
-                    window_t* calc = wm_create_window(340, 400, "Calculator");
-                    if (calc) {
-                        calc->x = 580;
-                        calc->y = 50;
-                        app_calc_init(calc);
+                    // Launch Modern File Explorer centered on the clean desktop
+                    window_t* fm = app_filemgr_open();
+                    if (fm) {
+                        int sw = gui_get_width();
+                        int sh = gui_get_height();
+                        fm->x = (sw - fm->width) / 2;
+                        if (fm->x < 40) fm->x = 40;
+                        fm->y = (sh - fm->height - 80) / 2;
+                        if (fm->y < 40) fm->y = 40;
                     }
                 }
                 wm_compose();

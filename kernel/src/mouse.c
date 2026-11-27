@@ -10,36 +10,47 @@ int mouse_left_clicked = 0;
 static uint8_t mouse_cycle = 0;
 static uint8_t mouse_byte[3];
 
-static int cursor_w = 12;
-static int cursor_h = 16;
-static const char* cursor_bitmap[16] = {
-    "*           ",
-    "**          ",
-    "*.*         ",
-    "*..*        ",
-    "*...*       ",
-    "*....*      ",
-    "*.....*     ",
-    "*......*    ",
-    "*.......*   ",
-    "*........*  ",
-    "*.....****  ",
-    "*..*..*     ",
-    "*.* *..*    ",
-    "**   *..*   ",
-    "      *..*  ",
-    "       **   "
+static int cursor_w = 16;
+static int cursor_h = 20;
+static const char* cursor_bitmap[20] = {
+    "*               ",
+    "**              ",
+    "*.*#            ",
+    "*..*#           ",
+    "*...+*#         ",
+    "*....+*#        ",
+    "*.....+*#       ",
+    "*......+*#      ",
+    "*.......+*#     ",
+    "*........+*#    ",
+    "*.........+*#   ",
+    "*......*****##  ",
+    "*...*..*  *##   ",
+    "*..* *..*  *##  ",
+    "*.*  *..*   ##  ",
+    "**    *..*      ",
+    "*     *..*      ",
+    "       *..*     ",
+    "       *..*     ",
+    "        **      "
 };
 
 void mouse_draw_cursor(void) {
     if (!gui_get_width()) return;
     
-    // Draw cursor directly to current front/back buffer
+    // Draw modern macOS/Windows 11 aerodynamic cursor with soft drop shadow
     for (int y = 0; y < cursor_h; y++) {
         for (int x = 0; x < cursor_w; x++) {
             char c = cursor_bitmap[y][x];
-            if (c == '*') gui_draw_pixel(mouse_x + x, mouse_y + y, 0x00000000); // Black outline
-            else if (c == '.') gui_draw_pixel(mouse_x + x, mouse_y + y, 0x00FFFFFF); // White fill
+            if (c == '#') {
+                gui_draw_pixel_alpha(mouse_x + x, mouse_y + y, 0x00000000, 75);
+            } else if (c == '*') {
+                gui_draw_pixel(mouse_x + x, mouse_y + y, 0x00111827); // Dark crisp outline
+            } else if (c == '.') {
+                gui_draw_pixel(mouse_x + x, mouse_y + y, 0x00FFFFFF); // Pure white fill
+            } else if (c == '+') {
+                gui_draw_pixel(mouse_x + x, mouse_y + y, 0x00E2E8F0); // Subtle inner highlight
+            }
         }
     }
 }

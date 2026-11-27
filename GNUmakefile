@@ -5,7 +5,7 @@
 ARCH := x86_64
 
 # Default user QEMU flags. These are appended to the QEMU command calls.
-QEMUFLAGS := -m 2G -serial stdio -device virtio-vga,xres=1024,yres=768
+QEMUFLAGS := -m 2G -serial stdio -device virtio-vga,xres=1280,yres=720
 
 override IMAGE_NAME := template-$(ARCH)
 
