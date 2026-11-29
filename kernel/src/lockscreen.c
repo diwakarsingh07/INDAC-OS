@@ -50,7 +50,7 @@ static void lockscreen_update_password(void) {
 
     // If empty, draw placeholder text
     if (password_len == 0) {
-        gui_draw_scaled_text("Enter Password", box_x + 40, box_y + 12, 0x00AAAAAA, 2);
+        gui_draw_text16("Enter Password...", box_x + 40, box_y + 12, 0x00888888);
     } else {
         // Draw dots for typed password
         for (int i = 0; i < password_len; i++) {
@@ -59,8 +59,8 @@ static void lockscreen_update_password(void) {
     }
 
     // Password Arrow Button
-    gui_draw_circle(box_x + box_w - 24, box_y + 20, 15, 0x00555555);
-    gui_draw_scaled_char('>', box_x + box_w - 28, box_y + 12, 0x00FFFFFF, 2);
+    gui_draw_circle(box_x + box_w - 24, box_y + 20, 15, 0x00224488);
+    gui_draw_text16(">", box_x + box_w - 30, box_y + 11, 0x00FFFFFF);
 }
 
 static void lockscreen_draw_all(void) {
@@ -88,30 +88,16 @@ static void lockscreen_draw_all(void) {
         gui_draw_circle(w / 2, avatar_y, 35, 0x00555555);
     }
 
-    gui_draw_scaled_text("Diwakar", w / 2 - (9 * 8 * 2) / 2, avatar_y + 60, 0x00FFFFFF, 2);
+    // Username under avatar — modern font16
+    int name_tw = gui_text16_width("Diwakar Singh");
+    gui_draw_text16("Diwakar Singh", w / 2 - name_tw / 2, avatar_y + 56, 0x00FFFFFF);
 
-    // 5. Draw Utility Pills
-    int pill_w = 200;
-    int pill_h = 40;
-    int pill_y = avatar_y + 160;
-    gui_draw_rounded_rect(w / 2 - pill_w / 2, pill_y, pill_w, pill_h, 20, 0x00000000, 120);
-    
-    int pill_center_x = w / 2;
-    gui_draw_circle(pill_center_x - 60, pill_y + 20, 14, 0x002277FF);
-    gui_draw_scaled_char('W', pill_center_x - 64, pill_y + 12, 0x00FFFFFF, 2);
-    
-    gui_draw_circle(pill_center_x - 20, pill_y + 20, 14, 0x002277FF);
-    gui_draw_scaled_char('B', pill_center_x - 24, pill_y + 12, 0x00FFFFFF, 2);
-    
-    gui_draw_circle(pill_center_x + 20, pill_y + 20, 14, 0x00555555);
-    gui_draw_scaled_char('V', pill_center_x + 16, pill_y + 12, 0x00FFFFFF, 2);
-    
-    gui_draw_circle(pill_center_x + 60, pill_y + 20, 14, 0x00555555);
-    gui_draw_scaled_char('P', pill_center_x + 56, pill_y + 12, 0x00FFFFFF, 2);
+    // 5. Bottom branding text — clean modern font16, no DOS scaling
+    int os_tw = gui_text16_width("INDAC OS 1.0");
+    gui_draw_text16("INDAC OS 1.0", w / 2 - os_tw / 2, h - 72, 0x00CCCCCC);
 
-    // 6. Draw Bottom Text
-    gui_draw_scaled_text("INDAC OS 1.0V", w / 2 - (13 * 8 * 1) / 2, h - 80, 0x00FFFFFF, 1);
-    gui_draw_scaled_text("Desh Ka Apna OS", w / 2 - (35 * 8 * 1) / 2, h - 50, 0x00AAAAAA, 1);
+    int tag_tw = gui_text16_width("Desh Ka Apna OS");
+    gui_draw_text16("Desh Ka Apna OS", w / 2 - tag_tw / 2, h - 50, 0x00888888);
 
     // 7. Save password box background & draw it
     int box_w = 320;
