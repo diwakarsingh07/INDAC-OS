@@ -557,10 +557,21 @@ void wm_compose(void) {
             // ── Window Content Area ──
             gui_draw_rect(cur_x, cur_y, cur_w, cur_h, 0x000F0F15);
             
-            // ── Subtle 1px Outer Window Border ──
-            gui_draw_aa_rounded_rect(cur_x - 1, cur_y - TITLEBAR_H - 1,
-                                     cur_w + 2, cur_h + TITLEBAR_H + 2,
-                                     WIN_CORNER_R, 0x00FFFFFF, 0x40);
+            // ── Subtle Outer Window Border (active = neon glow, inactive = dim) ──
+            if (curr->is_active) {
+                // Active window: subtle blue glow border (2 layers for bloom)
+                gui_draw_aa_rounded_rect(cur_x - 2, cur_y - TITLEBAR_H - 2,
+                                         cur_w + 4, cur_h + TITLEBAR_H + 4,
+                                         WIN_CORNER_R + 1, 0x0000B4FF, 55);
+                gui_draw_aa_rounded_rect(cur_x - 1, cur_y - TITLEBAR_H - 1,
+                                         cur_w + 2, cur_h + TITLEBAR_H + 2,
+                                         WIN_CORNER_R, 0x0000D8FF, 160);
+            } else {
+                // Inactive window: dim grey border
+                gui_draw_aa_rounded_rect(cur_x - 1, cur_y - TITLEBAR_H - 1,
+                                         cur_w + 2, cur_h + TITLEBAR_H + 2,
+                                         WIN_CORNER_R, 0x00445566, 90);
+            }
             
             // Call App Draw
             if (curr->draw) {
@@ -604,13 +615,17 @@ void wm_compose(void) {
     clock_str[5] = '\0';
     
     int clock_tw = gui_text16_width(clock_str);
-    gui_draw_text16(clock_str, w - clock_tw - 16, 8, 0x00FFFFFF);
+    int clock_x  = w - clock_tw - 16;
+    gui_draw_text16(clock_str, clock_x, 8, 0x00FFFFFF);
 
-    // Battery indicator
-    gui_draw_text16("100%", w - clock_tw - 70, 8, 0x0000E676);
-    
-    // WiFi indicator dot
-    gui_draw_aa_rounded_rect(w - clock_tw - 84, 12, 8, 8, 4, 0x0029B6F6, 255);
+    // Battery indicator — placed left of clock with a fixed 10px gap
+    int batt_tw = gui_text16_width("100%");
+    int batt_x  = clock_x - batt_tw - 10;
+    gui_draw_text16("100%", batt_x, 8, 0x0000E676);
+
+    // WiFi indicator dot — 6px left of battery text
+    int wifi_x = batt_x - 14;
+    gui_draw_aa_rounded_rect(wifi_x, 12, 8, 8, 4, 0x0029B6F6, 255);
 
     // ============================================================
     // 4. Modern macOS-Style Floating Frosted Glass Dock
