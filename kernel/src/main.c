@@ -313,8 +313,8 @@ void kmain(void) {
             -2, -3, -4, -5, -6, -7, -7, -7, -6, -5, -4, -3, -2, -1, 0, 0
         };
 
-        // Run the animation for 150 frames
-        for (int frame = 0; frame < 150; frame++) {
+        // Run the animation for 40 frames (fast boot)
+        for (int frame = 0; frame < 40; frame++) {
             for (int x = 0; x < bar_width; x++) {
                 
                 // 1. Determine the color (Flowing Indian Flag: Saffron -> White -> Green)
@@ -360,8 +360,8 @@ void kmain(void) {
             gui_swap_buffers();
         }
         
-        // Delay for the second logo
-        for (volatile uint64_t i = 0; i < 3000000000ULL; i++) {}
+        // Delay for the second logo (short, ~0.3 sec)
+        for (volatile uint64_t i = 0; i < 300000000ULL; i++) {}
         // --- START LOCK SCREEN ---
         lockscreen_init();
         gui_swap_buffers();
